@@ -32,7 +32,8 @@ CAPACITY = (0.15, 0.30)
 
 def load_data():
     """Return the raw table and its checksum. Stops if the file differs from the one used in the report."""
-    digest = hashlib.sha256(DATA.read_bytes()).hexdigest()
+    # Git on Windows may change line endings, so they are unified before the check.
+    digest = hashlib.sha256(DATA.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     if digest != DATA_SHA256:
         raise ValueError("data/UCI_Credit_Card.csv differs from the file used in the report.")
     raw = pd.read_csv(DATA)
