@@ -10,10 +10,9 @@
     "best_score_without_flip_min": 0.2821851968765259
   },
   "B": {
-    "dice": 70,
+    "dice": 71,
     "grid": 72,
     "grid_only": [
-      9570,
       11850
     ],
     "dice_only": [],

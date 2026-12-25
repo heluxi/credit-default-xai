@@ -1,4 +1,4 @@
-"""Counterfactuals with DiCE (random search). Run with python -m src.counterfactual.
+"""Counterfactuals with DiCE (random search, independent draws per field). Run with python -m src.counterfactual.
 
 Each payment is checked against the statement it settles: PAY_AMT1 (paid in September) settles BILL_AMT2
 (August statement) and PAY_AMT2 settles BILL_AMT3. Suggested status codes must be defined by UCI.
@@ -12,6 +12,7 @@ import dice_ml
 import numpy as np
 import pandas as pd
 import torch
+from dice_ml.explainer_interfaces.dice_random import DiceRandom
 from raiutils.exceptions import UserConfigValidationException
 
 from src.common import RESULTS, load_experiment, write_json
@@ -37,6 +38,29 @@ class RawDiceModel:
 
     def predict(self, inputs):
         return (self.predict_proba(inputs)[:, 1] >= self.predictor.threshold).astype(int)
+
+
+class IndependentDice(DiceRandom):
+    """DiCE random search with independent draws for every field.
+
+    dice-ml 0.12 restarts the generator with the same seed for each field, so two fields with the same range
+    receive the same values (for example equal payments in both months). Here one generator serves all fields.
+    """
+
+    def get_samples(self, fixed_features_values, feature_range, sampling_random_seed, sampling_size):
+        rng = np.random.default_rng(sampling_random_seed)
+        samples = {}
+        for field in self.data_interface.feature_names:
+            if field in fixed_features_values:
+                samples[field] = [fixed_features_values[field]] * sampling_size
+            elif field in self.data_interface.continuous_feature_names:
+                low, high = feature_range[field]
+                samples[field] = rng.integers(low, high + 1, sampling_size).astype(float).tolist()
+            else:
+                samples[field] = [feature_range[field][i] for i in rng.integers(0, len(feature_range[field]), sampling_size)]
+        # DiCE uses the global generator to choose which fields to change.
+        np.random.seed(sampling_random_seed)
+        return pd.DataFrame(samples)
 
 
 def generate(explainer, point, fields, permitted, threshold, seed):
@@ -122,10 +146,10 @@ class Search:
         self.x = raw.loc[:, list(RAW_FEATURES)]
         data = raw.loc[ids["train"], [*RAW_FEATURES, TARGET]].astype("int64")
         self.levels = {f: sorted(data[f].unique()) for f in ("PAY_0", "PAY_2")}
-        self.explainer = dice_ml.Dice(
+        self.explainer = IndependentDice(
             dice_ml.Data(dataframe=data, continuous_features=list(NUMERICAL), outcome_name=TARGET,
                          continuous_features_precision=dict.fromkeys(NUMERICAL, 0)),
-            dice_ml.Model(model=RawDiceModel(self.predictor), backend="sklearn"), method="random")
+            dice_ml.Model(model=RawDiceModel(self.predictor), backend="sklearn"))
         self.cutoff = float(np.nextafter(np.float32(self.predictor.threshold), np.float32(-np.inf)))
 
     def account(self, account, scenario, codes="documented", number=0):

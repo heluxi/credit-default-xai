@@ -12,5 +12,8 @@
   "random_cav_accuracy": 0.4937373737373737,
   "random_tcav_mean": 0.44824669603524225,
   "random_tcav_sd": 0.45410689875645327,
-  "p_value": 2.4146337296450488e-11
+  "p_value_mann_whitney": 5.120903019184971e-14,
+  "tcav_mean_actual_defaulters": 1.0,
+  "random_tcav_mean_actual_defaulters": 0.46070281124497986,
+  "gradient_alignment": 0.944174587726593
 }

@@ -7,14 +7,21 @@ first hidden layer (check_layers.json).
 import numpy as np
 import pandas as pd
 import torch
-from scipy.stats import ttest_ind
+from scipy.stats import mannwhitneyu
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 
 from src.common import RESULTS, load_experiment, write_json
-from src.credit_model import RAW_FEATURES
+from src.credit_model import RAW_FEATURES, TARGET
 
 RUNS, EXAMPLES = 50, 300
+
+
+def alignment(gradient):
+    """Mean cosine between each customer's gradient and the average direction (1 = all point the same way)."""
+    unit = gradient / np.linalg.norm(gradient, axis=1, keepdims=True)
+    centre = unit.mean(axis=0)
+    return float((unit @ (centre / np.linalg.norm(centre))).mean())
 
 
 def persistent_arrears():
@@ -35,9 +42,13 @@ def persistent_arrears():
     test = pd.Index(ids["test"])
     scores = predictor.predict_proba(raw.loc[test, list(RAW_FEATURES)])[:, 1]
     flagged = test[scores >= predictor.threshold]
-    hidden = activations(flagged).requires_grad_(True)
-    gradient, = torch.autograd.grad(upper(hidden).sum(), hidden)
-    gradient = gradient.numpy()
+
+    def gradients(accounts):
+        hidden = activations(accounts).requires_grad_(True)
+        return torch.autograd.grad(upper(hidden).sum(), hidden)[0].numpy()
+
+    gradient = gradients(flagged)
+    gradient_defaulted = gradients(test[raw.loc[test, TARGET].eq(1)])
 
     def run(positive, negative, seed):
         rng = np.random.default_rng(seed)
@@ -46,7 +57,8 @@ def persistent_arrears():
         x, y = np.vstack([a, b]), np.r_[np.ones(EXAMPLES), np.zeros(EXAMPLES)]
         fit_x, held_x, fit_y, held_y = train_test_split(x, y, test_size=0.33, stratify=y, random_state=seed)
         model = LogisticRegression(C=0.01, max_iter=2000).fit(fit_x, fit_y)
-        return model.score(held_x, held_y), float((gradient @ model.coef_[0] > 0).mean())
+        return (model.score(held_x, held_y), float((gradient @ model.coef_[0] > 0).mean()),
+                float((gradient_defaulted @ model.coef_[0] > 0).mean()))
 
     real = np.array([run(concept, others, s) for s in range(RUNS)])
     chance = np.array([run(train, train, 1000 + s) for s in range(RUNS)])
@@ -56,7 +68,11 @@ def persistent_arrears():
            "cav_accuracy": float(real[:, 0].mean()), "tcav_mean": float(real[:, 1].mean()), "tcav_sd": float(real[:, 1].std(ddof=1)),
            "random_cav_accuracy": float(chance[:, 0].mean()), "random_tcav_mean": float(chance[:, 1].mean()),
            "random_tcav_sd": float(chance[:, 1].std(ddof=1)),
-           "p_value": float(ttest_ind(real[:, 1], chance[:, 1], equal_var=False).pvalue)}
+           # Rank test, because the random scores pile up near 0 and 1.
+           "p_value_mann_whitney": float(mannwhitneyu(real[:, 1], chance[:, 1]).pvalue),
+           "tcav_mean_actual_defaulters": float(real[:, 2].mean()),
+           "random_tcav_mean_actual_defaulters": float(chance[:, 2].mean()),
+           "gradient_alignment": alignment(gradient)}
     return out
 
 

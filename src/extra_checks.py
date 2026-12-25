@@ -1,7 +1,7 @@
 """Extra checks quoted in the report. The saved model and earlier results are only read.
 
-Run with python -m src.extra_checks, or name single parts: records, drift, tuning, groups, search, keep_six,
-zero_baseline. Each part writes results/check_<part>.json.
+Run with python -m src.extra_checks, or name single parts: records, drift, tuning, proxies, groups, search,
+keep_six, zero_baseline. Each part writes results/check_<part>.json.
 """
 
 import math
@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import torch
 from scipy.stats import norm, spearmanr
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 from src import attribution as a
@@ -49,7 +50,9 @@ def records():
     out["unflagged_share_code_0"] = float(zero[~flagged].mean())
     # Account 9191: one month against two, and every single status code on its own.
     row = raw.loc[[9191]]
-    september, august = {"PAY_0": -1, "PAY_AMT1": 28538}, {"PAY_2": -1, "PAY_AMT2": 28538}
+    shown = pd.read_csv(RESULTS / "counterfactual_display.csv")
+    first = shown.loc[shown.ID.eq(9191) & shown.scenario.eq("B") & shown.cf.eq(1)].iloc[0]
+    september, august = ({f: int(first[f]) for f in pair} for pair in (("PAY_0", "PAY_AMT1"), ("PAY_2", "PAY_AMT2")))
     s = {"original": row, "september": row.assign(**september), "august": row.assign(**august), "both": row.assign(**september, **august)}
     out["interaction_9191"] = {k: float(score(v)[0]) for k, v in s.items()}
     out["interaction_9191_log_odds"] = {k: float(np.log(p / (1 - p))) for k, p in out["interaction_9191"].items()}
@@ -100,6 +103,21 @@ def drift():
             "share_minus2_september": float(test.PAY_0.eq(-2).mean()),
             "share_minus2_by_month_all": {f: float(raw[f].eq(-2).mean()) for f in PAY},
             "seconds_per_account_wall": seconds / len(rows), "workers": a.WORKERS}
+
+
+def proxies():
+    """Can the other 20 fields still tell sex, age group and marital status apart? (test ROC-AUC, 0.5 = no)"""
+    raw, ids, _ = load_experiment()
+    fields = [f for f in RAW_FEATURES if f not in ("SEX", "AGE", "MARRIAGE")]
+    train, test = raw.loc[ids["train"]], raw.loc[ids["test"]]
+    out = {}
+    for name, use, label in (("male_vs_female", lambda d: d.SEX.isin([1, 2]), lambda d: d.SEX.eq(1)),
+                             ("age_30_39_vs_under_30", lambda d: d.AGE.lt(40), lambda d: d.AGE.ge(30)),
+                             ("married_vs_single", lambda d: d.MARRIAGE.isin([1, 2]), lambda d: d.MARRIAGE.eq(1))):
+        a, b = train[use(train)], test[use(test)]
+        model = HistGradientBoostingClassifier(learning_rate=0.05, max_iter=150, random_state=42).fit(a[fields], label(a))
+        out[name] = float(roc_auc_score(label(b), model.predict_proba(b[fields])[:, 1]))
+    return out
 
 
 def tuning():
@@ -181,7 +199,9 @@ def groups():
         tries[c] = float(predictor.predict_proba(row.assign(PAY_0=c)[list(RAW_FEATURES)])[0, 1])
     out["account_24664_by_september_code"] = tries
     out["threshold"] = float(predictor.threshold)
-    out["wilson_95"] = {f"{k}_of_{n}": wilson(k, n) for k, n in ((37, 100), (70, 100))}
+    coverage = pd.read_csv(RESULTS / "counterfactual_summary.csv")
+    coverage = coverage[coverage.codes.eq("documented") & coverage.stage.eq("Settled-statement cap")].set_index("scenario")
+    out["coverage_wilson_95"] = {s: wilson(int(r.n_covered), int(r.n_queries)) for s, r in coverage.iterrows()}
     return out
 
 
@@ -283,7 +303,7 @@ def zero_baseline():
 
 def main():
     torch.set_num_threads(3)
-    parts = {f.__name__: f for f in (records, drift, tuning, groups, search, keep_six, zero_baseline)}
+    parts = {f.__name__: f for f in (records, drift, tuning, proxies, groups, search, keep_six, zero_baseline)}
     for part in sys.argv[1:] or parts:
         result = parts[part]()
         write_json(RESULTS / f"check_{part}.json", result)

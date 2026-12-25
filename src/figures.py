@@ -10,7 +10,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 from sklearn.metrics import precision_recall_curve, roc_curve
 
 from src.common import FIGURES, MODELS, RESULTS, load_data
-from src.credit_model import RAW_FEATURES, TARGET
+from src.credit_model import RAW_FEATURES, TARGET, canonicalize
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -53,17 +53,21 @@ def arrow(ax, a, b, color=GREY, style="-", bend=0.0):
 
 def workflow():
     # Drawn at print size (15.2 cm wide), so the font sizes below are the sizes on the page.
-    fig, ax = plt.subplots(figsize=(6.1, 2.95))
+    fig, ax = plt.subplots(figsize=(6.1, 3.25))
     fig.subplots_adjust(0.05, 0, 1, 1)
-    ax.set(xlim=(-0.6, 100.6), ylim=(0, 100))
+    ax.set(xlim=(-0.6, 100.6), ylim=(0, 110))
     ax.axis("off")
     top, y = 71, 32
     box(ax, 0, top, 21.5, 28, "1  Monthly data", "Limit, demographics, six months of status, statements and payments", wrap=21)
-    box(ax, 26, top, 21.5, 28, "2  Tabular MLP", "95 encoded inputs, default probability, cutoff 0.276", wrap=21)
+    box(ax, 26, top, 21.5, 28, "2  Tabular MLP", "Default probability, cutoff 0.276; the EBM runs beside it as challenger", wrap=21)
     box(ax, 52, top, 21.5, 28, "3  Record check", "Payment vs settled statement; late code with nothing owed", wrap=21)
     box(ax, 78, top, 22, 28, "4  Explain + check", "KernelSHAP reasons, DiCE edits; defined codes only; do both agree?", wrap=21)
     for x in (21.5, 47.5, 73.5):
         arrow(ax, (x + 0.4, top + 14), (x + 4.2, top + 14), NAVY)
+    ax.text(75.75, top + 16.5, "pass", ha="center", fontsize=6.8, color=NAVY)
+    ax.plot([62.75, 62.75, 10.75], [top + 28.3, 104, 104], color=RED, lw=1.3)
+    arrow(ax, (10.75, 104), (10.75, top + 28.4), RED)
+    ax.text(36.75, 105.2, "fail (16% of flags): back to the ledger, no explanation or notice yet", ha="center", va="bottom", fontsize=7.2, color=RED)
     box(ax, 0, y, 21.5, 28, "Credit risk analyst", "Case dashboard: confirm records, then clear, contact or escalate", "#ffffff", wrap=21)
     box(ax, 26, y, 21.5, 28, "Cardholder", "Notice, what-if on confirmed records, dispute form", "#ffffff", wrap=21)
     arrow(ax, (21.9, y + 14), (25.7, y + 14), NAVY)
@@ -145,13 +149,14 @@ def dashboard(shap_values, raw, cases):
 
     panel(0.51, 0.27, 0.47, 0.375, "D  What would change the flag (DiCE)")
     best = cases["cf"].iloc[0]
-    assert best.PAY_AMT1 == best.PAY_AMT2
+    words = {-1: "paid duly", 1: "one month late"}
+    words |= {k: f"{k} months late" for k in range(2, 9)}
     lines = [("September record only", "No September correction was found that clears the flag."),
-             ("Both recent months", f"Status 'paid duly' and NT\\${int(best.PAY_AMT2):,} paid in both Aug and Sep: {cases['score'][account]:.3f} \u2192 {best.score_after:.3f} (no flag)")]
+             ("Both recent months", f"Aug: {words[int(best.PAY_2)]}, NT\\${int(best.PAY_AMT2):,} paid.\nSep: {words[int(best.PAY_0)]}, NT\\${int(best.PAY_AMT1):,} paid.\nScore {cases['score'][account]:.3f} \u2192 {best.score_after:.3f} (no flag)")]
     y = 0.578
     for head, body in lines:
         fig.text(0.525, y, head, fontsize=8, weight="bold", color=BLUE, va="top")
-        text = textwrap.fill(body, 44)
+        text = "\n".join(textwrap.fill(line, 44) for line in body.split("\n"))
         fig.text(0.525, y - 0.027, text, fontsize=8, va="top", linespacing=1.35)
         y -= 0.115
     fig.text(0.525, 0.302, textwrap.fill("Use for record checks. This is a model rescore, not a promise that paying "
@@ -245,7 +250,7 @@ def test_evaluation(evaluation):
 
 
 def global_shap(values, raw, sample):
-    values, inputs = values.loc[sample], raw.loc[sample, list(RAW_FEATURES)]
+    values, inputs = values.loc[sample], canonicalize(raw.loc[sample, list(RAW_FEATURES)])
     order = values.abs().mean().sort_values()
     fig, axes = plt.subplots(1, 2, figsize=(6.1, 4.2), sharey=True, gridspec_kw={"width_ratios": [1, 1.3]})
     protected = {"SEX", "AGE", "MARRIAGE"}
@@ -253,7 +258,7 @@ def global_shap(values, raw, sample):
     axes[0].set_yticks(range(23), [name(f) for f in order.index], fontsize=7.6)
     for i, v in enumerate(order):
         axes[0].text(v + 0.0015, i, f"{v:.3f}", va="center", fontsize=7, color=GREY)
-    axes[0].set(title="(a) Mean absolute SHAP value", xlabel="Probability"), axes[0].set_xlim(0, order.max() * 1.25)
+    axes[0].set(title="(a) Mean absolute SHAP value", xlabel="Mean |SHAP value| (probability)"), axes[0].set_xlim(0, order.max() * 1.25)
     rng = np.random.default_rng(0)
     for i, field in enumerate(order.index):
         rank = inputs[field].rank(pct=True)
@@ -293,9 +298,11 @@ def waterfalls(values, raw, base, scores, cases):
     save(fig, "fig3_2_local.png")
 
 
-def explanation_quality(metrics, summary, agreement):
+def explanation_quality(metrics, keep, summary, agreement):
     fig, axes = plt.subplots(1, 3, figsize=(6.2, 2.3), gridspec_kw={"width_ratios": [1.5, 1.2, 0.8]})
-    row = metrics.loc["KernelSHAP"]
+    row = metrics.loc["KernelSHAP"].copy()
+    # Sufficiency is best near zero, so the size of the gap is drawn.
+    row["Sufficiency"], row["random_Sufficiency"] = keep["shap_largest_positive"]["mean_size"], keep["random"]["mean_size"]
     names = ("Comprehensiveness", "Sufficiency", "Sparseness")
     for k, (prefix, color, text) in enumerate((("", BLUE, "KernelSHAP"), ("random_", ORANGE, "Random ranking"))):
         heights = [row[prefix + n] for n in names]
@@ -303,8 +310,8 @@ def explanation_quality(metrics, summary, agreement):
         for i, h in enumerate(heights):
             axes[0].text(i + (k - 0.5) * 0.4, max(h, 0) + 0.012, f"{h:.2f}", ha="center", fontsize=7)
     axes[0].axhline(0, color=GREY, lw=0.8)
-    axes[0].set_xticks(range(3), ["Comprehen-\nsiveness \u2191", "Sufficiency\n\u2193", "Sparseness\n\u2191"], fontsize=7)
-    axes[0].set(title="(a) BEExAI scores", ylim=(-0.12, 0.8)), axes[0].legend(frameon=False, fontsize=7, loc="upper left")
+    axes[0].set_xticks(range(3), ["Comprehen-\nsiveness \u2191", "Sufficiency\ngap \u2193", "Sparseness\n\u2191"], fontsize=7)
+    axes[0].set(title="(a) BEExAI scores", ylim=(0, 0.8)), axes[0].legend(frameon=False, fontsize=7, loc="upper left")
     rows = summary.loc[summary.codes.eq("documented")]
     for k, (scenario, color, text) in enumerate((("A", ORANGE, "Sep only"), ("B", BLUE, "Aug and Sep"))):
         covered = rows.loc[rows.scenario.eq(scenario), "n_covered"].to_numpy()
@@ -368,6 +375,7 @@ def main():
         (9191, "Account 9191, correct flag (defaulted)"), (25779, "Account 25779, borderline false alarm"),
         (missed, f"Account {missed}, missed default")])
     explanation_quality(pd.read_csv(RESULTS / "beexai_metrics.csv").set_index("method"),
+                        json.loads((RESULTS / "check_keep_six.json").read_text(encoding="utf-8")),
                         pd.read_csv(RESULTS / "counterfactual_summary.csv"), agreement)
     appendix(evaluation)
 

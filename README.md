@@ -20,7 +20,7 @@ Data: 30,000 credit card customers in Taiwan (2005), 23 features. Test set: 4,50
 | EBM (interpretable) | 0.763 | 0.474 | 0.645 | 0.546 | 0.781 | 0.554 |
 
 - **Feature importance (KernelSHAP, Integrated Gradients).** The September repayment status matters most. SHAP rankings beat random rankings: removing the top fields moves the score by 0.153, against 0.020 for random fields.
-- **Counterfactuals (DiCE).** When only documented status codes and realistic payments are allowed, 37 of 100 flagged customers have a counterfactual in Scenario A (September only) and 70 in Scenario B (August and September).
+- **Counterfactuals (DiCE).** When only documented status codes and realistic payments are allowed, 37 of 100 flagged customers have a counterfactual in Scenario A (September only) and 71 in Scenario B (August and September). dice-ml 0.12 restarts its random generator for every field, which makes the two payments identical; `IndependentDice` in `src/counterfactual.py` draws each field independently.
 - **Fairness.** Men who did not default are flagged 4.9 percentage points more often than women. Over five retraining runs, leaving out sex, age and marital status narrows this gap from 5.0 to 3.1 points but does not close it.
 - **Concept test (TCAV).** The model relies on the concept "persistent arrears": the TCAV score is 1.00, against 0.45 for random concepts.
 - **Interpretable alternative.** The EBM performs about as well as the MLP.
@@ -59,7 +59,7 @@ Two checks always retrain temporary models: `fairness` (Table B.4) and the tunin
 | `counterfactual` | DiCE search with payment rules | 3.4.2, Table B.5 |
 | `counterfactual_quality` | Validity, proximity, sparsity, diversity | Tables 3.3, 3.4 |
 | `concept` | TCAV for "persistent arrears" | 4.1 |
-| `extra_checks` | Record checks, drift, tuning, equal review quota, grid search | 1.4, 1.5, 2.4, 3.1, 3.5, Table B.7 |
+| `extra_checks` | Record checks, drift, tuning, remaining proxies, equal review quota, grid search | 1.4, 1.5, 2.4, 3.1, 3.5, Table B.7 |
 | `figures` | Draws all report figures | All figures |
 
 ## Folders

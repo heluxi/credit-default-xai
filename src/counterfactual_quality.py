@@ -44,7 +44,7 @@ def main():
     for scenario, fields in SCENARIOS.items():
         rows = final.loc[final.scenario.eq(scenario)]
         near = neighbours.kneighbors(space.predictor.transform(rows[list(RAW_FEATURES)].reset_index(drop=True)))[0].mean(axis=1)
-        diversity = []
+        rows, diversity = rows.assign(neighbour_distance=near, plausible=near <= limit), []
         for account, group in rows.groupby("ID"):
             picks, spread = pick_diverse(group, x.loc[account], fields)
             if len(picks) == 3:
