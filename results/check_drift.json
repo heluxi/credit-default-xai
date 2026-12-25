@@ -1,0 +1,36 @@
+{
+  "accounts": 200,
+  "largest_month_to_month_share_move": 0.12200000000000001,
+  "rank_correlation": 0.9762845849802372,
+  "top3_before": [
+    "PAY_0",
+    "LIMIT_BAL",
+    "PAY_2"
+  ],
+  "top3_after": [
+    "PAY_0",
+    "LIMIT_BAL",
+    "PAY_2"
+  ],
+  "clean_sample_correlation_ig": [
+    0.9802371541501977,
+    0.9970355731225298
+  ],
+  "decisions_changed": 147,
+  "decisions": 4500,
+  "flag_rate": [
+    0.25222222222222224,
+    0.2328888888888889
+  ],
+  "share_minus2_september": 0.09533333333333334,
+  "share_minus2_by_month_all": {
+    "PAY_0": 0.09196666666666667,
+    "PAY_2": 0.12606666666666666,
+    "PAY_3": 0.13616666666666666,
+    "PAY_4": 0.14493333333333333,
+    "PAY_5": 0.15153333333333333,
+    "PAY_6": 0.16316666666666665
+  },
+  "seconds_per_account_wall": 0.19267435449990444,
+  "workers": 3
+}

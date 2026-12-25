@@ -1,0 +1,26 @@
+{
+  "persistent_vs_occasional": {
+    "accuracy": 0.8084848484848485,
+    "tcav_mean": 1.0,
+    "tcav_min": 1.0,
+    "runs": 50,
+    "runs_at_least_0.99": 50,
+    "runs_at_most_0.01": 0
+  },
+  "occasional_vs_none": {
+    "accuracy": 0.8845454545454544,
+    "tcav_mean": 1.0,
+    "tcav_min": 1.0,
+    "runs": 50,
+    "runs_at_least_0.99": 50,
+    "runs_at_most_0.01": 0
+  },
+  "random": {
+    "accuracy": 0.4936363636363636,
+    "tcav_mean": 0.4483171806167401,
+    "tcav_min": 0.0,
+    "runs": 50,
+    "runs_at_least_0.99": 15,
+    "runs_at_most_0.01": 20
+  }
+}

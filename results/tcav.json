@@ -1,0 +1,16 @@
+{
+  "concept": "at least 3 positive repayment codes among June to September",
+  "layer": "64-unit hidden layer",
+  "train_with_concept": 1998,
+  "test_with_concept": 424,
+  "flagged_accounts": 1135,
+  "runs": 50,
+  "examples_per_class": 300,
+  "cav_accuracy": 0.9464646464646463,
+  "tcav_mean": 1.0,
+  "tcav_sd": 0.0,
+  "random_cav_accuracy": 0.4937373737373737,
+  "random_tcav_mean": 0.44824669603524225,
+  "random_tcav_sd": 0.45410689875645327,
+  "p_value": 2.4146337296450488e-11
+}

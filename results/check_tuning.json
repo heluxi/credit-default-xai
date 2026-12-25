@@ -1,0 +1,67 @@
+{
+  "device": "cuda",
+  "runs": [
+    {
+      "layers": [
+        64,
+        32,
+        16
+      ],
+      "learning_rate": 0.001,
+      "validation_ap": 0.5426505130414613,
+      "epoch": 11
+    },
+    {
+      "layers": [
+        64,
+        32,
+        16
+      ],
+      "learning_rate": 0.0003,
+      "validation_ap": 0.5400059890631203,
+      "epoch": 17
+    },
+    {
+      "layers": [
+        128,
+        64,
+        32
+      ],
+      "learning_rate": 0.001,
+      "validation_ap": 0.5442715031599648,
+      "epoch": 6
+    },
+    {
+      "layers": [
+        128,
+        64,
+        32
+      ],
+      "learning_rate": 0.0003,
+      "validation_ap": 0.545786560074536,
+      "epoch": 23
+    },
+    {
+      "layers": [
+        256,
+        128,
+        64
+      ],
+      "learning_rate": 0.001,
+      "validation_ap": 0.5447801826195785,
+      "epoch": 6
+    },
+    {
+      "layers": [
+        256,
+        128,
+        64
+      ],
+      "learning_rate": 0.0003,
+      "validation_ap": 0.5437815621015252,
+      "epoch": 11
+    }
+  ],
+  "min": 0.5400059890631203,
+  "max": 0.545786560074536
+}

@@ -1,0 +1,12 @@
+{
+  "first_128": {
+    "accuracy": 0.9667676767676767,
+    "tcav_mean": 1.0,
+    "tcav_min": 1.0
+  },
+  "second_64": {
+    "accuracy": 0.9464646464646463,
+    "tcav_mean": 1.0,
+    "tcav_min": 1.0
+  }
+}

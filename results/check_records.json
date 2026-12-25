@@ -1,0 +1,73 @@
+{
+  "flags": 1135,
+  "flags_paid_duly_unpaid": 48,
+  "flags_late_nothing_owed": 133,
+  "flags_held": 181,
+  "default_rate_held": 0.3812154696132597,
+  "held_9191": false,
+  "held_25779": true,
+  "one_month_late_all": 3688,
+  "one_month_late_nothing_owed": 1175,
+  "rank_9191": 145,
+  "defaulters_code_0": 286,
+  "missed_code_0": 239,
+  "defaulters_other_codes": 710,
+  "missed_other_codes": 180,
+  "unflagged_share_code_0": 0.6035661218424963,
+  "interaction_9191": {
+    "original": 0.7517346143722534,
+    "september": 0.4769804775714874,
+    "august": 0.6535108685493469,
+    "both": 0.2512825131416321
+  },
+  "interaction_9191_log_odds": {
+    "original": 1.1078850778936071,
+    "september": -0.09214322861974125,
+    "august": 0.6345077127447845,
+    "both": -1.0917838687193429
+  },
+  "lowest_after_one_code_9191": 0.4447833299636841,
+  "fairness_p": [
+    {
+      "attribute": "SEX",
+      "metric": "FPR",
+      "p": 0.0001993539787409105,
+      "p_bonferroni": 0.001196123872445463
+    },
+    {
+      "attribute": "SEX",
+      "metric": "FNR",
+      "p": 0.5587177566014365,
+      "p_bonferroni": 1.0
+    },
+    {
+      "attribute": "AGE",
+      "metric": "FPR",
+      "p": 0.1279254373374804,
+      "p_bonferroni": 0.7675526240248824
+    },
+    {
+      "attribute": "AGE",
+      "metric": "FNR",
+      "p": 0.012073407596391784,
+      "p_bonferroni": 0.0724404455783507
+    },
+    {
+      "attribute": "MARRIAGE",
+      "metric": "FPR",
+      "p": 0.8471714779144732,
+      "p_bonferroni": 1.0
+    },
+    {
+      "attribute": "MARRIAGE",
+      "metric": "FNR",
+      "p": 0.907969453441199,
+      "p_bonferroni": 1.0
+    }
+  ],
+  "top6_share_median": 0.6591660031967499,
+  "marriage_mean_shap": {
+    "1": 0.014277933514893617,
+    "2": -0.013875714843269231
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "queries": "results/counterfactual_queries.csv",
+  "seeds": {
+    "credit_limit": 6400,
+    "statement_guided": 7400
+  },
+  "payment_settles": {
+    "PAY_AMT1": "BILL_AMT2",
+    "PAY_AMT2": "BILL_AMT3"
+  },
+  "code_sets": {
+    "documented": [
+      -1,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "all_observed": [
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ]
+  },
+  "fixed_bill_minimum": {
+    "ID": 9191,
+    "PAY_0": -1,
+    "PAY_AMT1": 60000,
+    "score": 0.38899677991867065
+  }
+}

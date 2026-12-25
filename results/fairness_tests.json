@@ -1,0 +1,52 @@
+{
+  "flip": {
+    "SEX": {
+      "n": 4500,
+      "flags_changed": 97,
+      "mean_abs_score_change": 0.017296113073825836,
+      "mean_change_1_to_2": -0.013719943352043629
+    },
+    "MARRIAGE": {
+      "n": 4446,
+      "flags_changed": 151,
+      "mean_abs_score_change": 0.027681805193424225,
+      "mean_change_1_to_2": -0.019167538732290268
+    }
+  },
+  "saved_model_gaps": [
+    4.8784720535009,
+    9.596726410902093
+  ],
+  "retrain_mean": {
+    "all 23 fields": {
+      "roc_auc": 0.7755980543177274,
+      "ap": 0.5525246267981999,
+      "selection": 0.24035555555555557,
+      "sex_fpr_gap_pp": 5.004977182706339,
+      "age_fnr_gap_pp": 8.629832617390017
+    },
+    "without the three": {
+      "roc_auc": 0.7765094052007115,
+      "ap": 0.5494980912282527,
+      "selection": 0.23528888888888888,
+      "sex_fpr_gap_pp": 3.1012499184352906,
+      "age_fnr_gap_pp": 9.887053769811875
+    }
+  },
+  "retrain_sd": {
+    "all 23 fields": {
+      "roc_auc": 0.003065917199609623,
+      "ap": 0.0021906967449451223,
+      "selection": 0.016709278859364345,
+      "sex_fpr_gap_pp": 1.2723396268937763,
+      "age_fnr_gap_pp": 1.4302039687141161
+    },
+    "without the three": {
+      "roc_auc": 0.001417960090995764,
+      "ap": 0.0014877007481091972,
+      "selection": 0.01540274145872884,
+      "sex_fpr_gap_pp": 0.3133032163678526,
+      "age_fnr_gap_pp": 0.5170451967993412
+    }
+  }
+}

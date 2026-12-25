@@ -1,0 +1,50 @@
+{
+  "plausibility_limit": 3.1552684545516967,
+  "A": {
+    "accounts": 37,
+    "flips": 1598,
+    "share_plausible": 0.6382978723404256,
+    "accounts_with_a_plausible_flip": 32,
+    "median_pairwise_distance": 1.10526,
+    "accounts_with_three": 27,
+    "mean_fields_simplest": 1.3783783783783783,
+    "single_field_accounts": 24,
+    "median_added_payment": 60.0,
+    "changed_share": {
+      "PAY_0": 0.7027027027027027,
+      "PAY_AMT1": 0.5675675675675675,
+      "BILL_AMT1": 0.10810810810810811
+    },
+    "fixed_fields_untouched": true,
+    "agreement": {
+      "changes_a_top3_risk_field": 0.6756756756756757,
+      "changes_highest_editable_field": 0.7567567567567568,
+      "chance_highest_editable": 0.4594594594594594,
+      "top3_positive_field_not_editable": 1.0
+    }
+  },
+  "B": {
+    "accounts": 70,
+    "flips": 3040,
+    "share_plausible": 0.5440789473684211,
+    "accounts_with_a_plausible_flip": 55,
+    "median_pairwise_distance": 1.6241151515151515,
+    "accounts_with_three": 61,
+    "mean_fields_simplest": 1.9,
+    "single_field_accounts": 28,
+    "median_added_payment": 9852.0,
+    "changed_share": {
+      "PAY_0": 0.5714285714285714,
+      "PAY_2": 0.22857142857142856,
+      "PAY_AMT1": 0.4857142857142857,
+      "PAY_AMT2": 0.6142857142857143
+    },
+    "fixed_fields_untouched": true,
+    "agreement": {
+      "changes_a_top3_risk_field": 0.7142857142857143,
+      "changes_highest_editable_field": 0.7857142857142857,
+      "chance_highest_editable": 0.475,
+      "top3_positive_field_not_editable": 0.9571428571428572
+    }
+  }
+}

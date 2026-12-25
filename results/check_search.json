@@ -1,0 +1,23 @@
+{
+  "A": {
+    "dice": 37,
+    "grid": 38,
+    "grid_only": [
+      20307
+    ],
+    "dice_only": [],
+    "either": 38,
+    "best_score_without_flip_min": 0.2821851968765259
+  },
+  "B": {
+    "dice": 70,
+    "grid": 72,
+    "grid_only": [
+      9570,
+      11850
+    ],
+    "dice_only": [],
+    "either": 72,
+    "best_score_without_flip_min": 0.2883812189102173
+  }
+}

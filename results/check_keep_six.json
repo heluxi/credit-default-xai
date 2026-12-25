@@ -1,0 +1,28 @@
+{
+  "accounts": 200,
+  "fields_kept": 6,
+  "shap_largest_positive": {
+    "mean_signed": -0.08474488260224461,
+    "mean_size": 0.09010431023314595
+  },
+  "shap_largest_absolute": {
+    "mean_signed": 0.005659110499545932,
+    "mean_size": 0.038688740571960804
+  },
+  "ig_largest_positive": {
+    "mean_signed": -0.0814291007257998,
+    "mean_size": 0.08618907222524286
+  },
+  "ig_largest_absolute": {
+    "mean_signed": 0.00407062416896224,
+    "mean_size": 0.04047527188435197
+  },
+  "random": {
+    "mean_signed": 0.0872578329578042,
+    "mean_size": 0.11432783199101687,
+    "mean_size_range": [
+      0.09864725284278393,
+      0.12897760163992644
+    ]
+  }
+}
