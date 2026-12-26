@@ -6,6 +6,37 @@
   "default_rate_held": 0.3812154696132597,
   "held_9191": false,
   "held_25779": true,
+  "missed": {
+    "all": 419,
+    "no_late_code": 395,
+    "undefined_code": 299
+  },
+  "coverage": {
+    "held": 20,
+    "passed": 80,
+    "random": 98,
+    "A": {
+      "held": 11,
+      "passed": 26,
+      "random": 36
+    },
+    "B": {
+      "held": 15,
+      "passed": 56,
+      "random": 69
+    }
+  },
+  "copies": {
+    "n": 13,
+    "roc_auc": [
+      0.7751061322917241,
+      0.7753384031644778
+    ],
+    "f1": [
+      0.5415297982167996,
+      0.5421970768505422
+    ]
+  },
   "one_month_late_all": 3688,
   "one_month_late_nothing_owed": 1175,
   "rank_9191": 145,

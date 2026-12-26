@@ -59,9 +59,14 @@ def main():
             cutoff = choose_thresholds(y["validation"], score["validation"])["capacity_f1"]
             flagged = score["test"] >= cutoff
             sex, age = gaps(test, y["test"], flagged)
+            # The same number of reviews for every model, so a change in the cutoff cannot explain the result.
+            quota = np.zeros(len(flagged), bool)
+            quota[np.argsort(-score["test"], kind="stable")[:int(base.sum())]] = True
+            sex_quota, age_quota = gaps(test, y["test"], quota)
             rows.append({"seed": seed, "model": label, "roc_auc": roc_auc_score(y["test"], score["test"]),
                          "ap": average_precision_score(y["test"], score["test"]), "selection": flagged.mean(),
-                         "sex_fpr_gap_pp": sex, "age_fnr_gap_pp": age})
+                         "sex_fpr_gap_pp": sex, "age_fnr_gap_pp": age,
+                         "sex_fpr_gap_same_quota_pp": sex_quota, "age_fnr_gap_same_quota_pp": age_quota})
     table = pd.DataFrame(rows)
     table.to_csv(RESULTS / "fairness_retrain.csv", index=False)
     out["saved_model_gaps"] = gaps(test, y["test"], base.astype(bool))

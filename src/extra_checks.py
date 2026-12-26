@@ -4,6 +4,7 @@ Run with python -m src.extra_checks, or name single parts: records, drift, tunin
 keep_six, zero_baseline. Each part writes results/check_<part>.json.
 """
 
+import itertools
 import math
 import sys
 import time
@@ -14,11 +15,11 @@ import pandas as pd
 import torch
 from scipy.stats import norm, spearmanr
 from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
 
 from src import attribution as a
 from src.common import RESULTS, load_experiment, write_json
-from src.counterfactual import CODE_SETS, payment_cap, periods
+from src.counterfactual import CODE_SETS, SCENARIOS, payment_cap, periods
 from src.credit_model import PAY_STATUS, RAW_FEATURES, TARGET, tensor_probabilities
 
 PAY = list(PAY_STATUS)
@@ -41,6 +42,23 @@ def records():
            "flags_held": int((flagged & (unpaid | nothing_owed)).sum()),
            "default_rate_held": float(y[flagged & (unpaid | nothing_owed)].mean()),
            "held_9191": bool((unpaid | nothing_owed)[9191]), "held_25779": bool((unpaid | nothing_owed)[25779])}
+    missed = test.PAY_0[y & ~flagged]
+    out["missed"] = {"all": len(missed), "no_late_code": int(missed.le(0).sum()), "undefined_code": int(missed.isin([-2, 0]).sum())}
+    # The 100 customers of the counterfactual search: after the record check, and without the two hand-picked cases.
+    queries = pd.read_csv(RESULTS / "counterfactual_queries.csv").ID
+    picked = set(pd.read_csv(RESULTS / "local_cases.csv").ID)
+    held = set(queries[(unpaid | nothing_owed)[queries].to_numpy()])
+    flips = pd.read_csv(RESULTS / "counterfactual_flips.csv", usecols=["codes", "scenario", "ID", "accounting_pass", "statement_pass"])
+    flips = flips[flips.codes.eq("documented") & flips.accounting_pass & flips.statement_pass]
+    out["coverage"] = {"held": len(held), "passed": len(queries) - len(held), "random": len(queries) - len(picked)}
+    for scenario in "AB":
+        found = set(flips.ID[flips.scenario.eq(scenario)])
+        out["coverage"][scenario] = {"held": len(found & held), "passed": len(found - held), "random": len(found - picked)}
+    # Test customers whose 23 fields also occur in the training data.
+    profile = raw[list(RAW_FEATURES)].astype(str).agg("|".join, axis=1)
+    copies = profile[test.index].isin(set(profile[ids["train"]]))
+    out["copies"] = {"n": int(copies.sum()), "roc_auc": [float(roc_auc_score(y[k], test_score[k])) for k in (y.index, ~copies)],
+                     "f1": [float(f1_score(y[k], flagged[k])) for k in (y.index, ~copies)]}
     late_one = raw.PAY_0.eq(1)
     out["one_month_late_all"], out["one_month_late_nothing_owed"] = int(late_one.sum()), int((late_one & raw.BILL_AMT2.le(0)).sum())
     out["rank_9191"] = int(test_score.gt(test_score[9191]).sum() + 1)
@@ -206,15 +224,20 @@ def groups():
 
 
 def search():
-    """Grid search over the permitted edits: did the random search in DiCE miss customers?"""
+    """Grid search over the permitted edits.
+
+    Did the random search in DiCE miss customers? How often would a random choice of fields agree with SHAP?
+    How much of Scenario A needs a change to the September statement, which Scenario B keeps fixed?
+    """
     raw, _, predictor = load_experiment()
     x = raw[list(RAW_FEATURES)]
     queries = pd.read_csv(RESULTS / "counterfactual_queries.csv").ID
-    flips = pd.read_csv(RESULTS / "counterfactual_flips.csv", usecols=["codes", "scenario", "ID", "accounting_pass", "statement_pass"])
+    flips = pd.read_csv(RESULTS / "counterfactual_flips.csv")
     flips = flips[flips.codes.eq("documented") & flips.accounting_pass & flips.statement_pass]
+    shap_values = pd.read_csv(RESULTS / "shap_queries_23.csv", index_col="ID")
     out = {}
     for scenario in "AB":
-        found, best = set(flips.ID[flips.scenario.eq(scenario)]), {}
+        found, best, fixed, choices = set(flips.ID[flips.scenario.eq(scenario)]), {}, set(), {}
         for account in queries:
             o = x.loc[account]
             axes = []
@@ -224,7 +247,7 @@ def search():
                 axes += [(status, codes), (payment, sorted({*np.linspace(0, top, 61).astype(int), min(int(o[payment]), top)}))]
             if scenario == "A":
                 top = max(int(o.BILL_AMT1), int(o.LIMIT_BAL)) if o.BILL_AMT1 > 0 else 0
-                axes.append(("BILL_AMT1", sorted({*np.linspace(0, top, 61).astype(int), max(int(o.BILL_AMT1), 0)})))
+                axes.append(("BILL_AMT1", sorted({*np.linspace(0, top, 61).astype(int), max(int(o.BILL_AMT1), 0), int(o.BILL_AMT1)})))
             grid = np.meshgrid(*[v for _, v in axes], indexing="ij")
             columns = {f: g.ravel() for (f, _), g in zip(axes, grid)}
             keep = np.ones(grid[0].size, bool)
@@ -247,11 +270,43 @@ def search():
                 score = np.concatenate([torch.sigmoid(predictor.model(torch.from_numpy(part))).numpy()
                                         for part in np.array_split(matrix, max(1, len(matrix) // 50000))])
             best[account] = float(score.min())
+            # One bit per changed field, so every combination of fields has its own number.
+            fields = SCENARIOS[scenario]
+            pattern = sum((columns[f] != o[f]).astype(int) << i for i, f in enumerate(fields))
+            choices[account] = set(pattern) - {0}, set(pattern[score < predictor.threshold]) - {0}
+            if scenario == "A" and (score[columns["BILL_AMT1"] == o.BILL_AMT1] < predictor.threshold).any():
+                fixed.add(account)
         possible = {a for a, v in best.items() if v < predictor.threshold}
         out[scenario] = {"dice": len(found), "grid": len(possible), "grid_only": sorted(int(a) for a in possible - found),
                          "dice_only": sorted(int(a) for a in found - possible),
                          "either": len(possible | found), "best_score_without_flip_min": min(v for a, v in best.items() if a not in possible | found)}
+        if scenario == "A":
+            out[scenario]["grid_statement_fixed"] = len(fixed)
+        out[scenario]["agreement"] = agreement(flips[flips.scenario.eq(scenario)], x, shap_values, choices, SCENARIOS[scenario])
     return out
+
+
+def agreement(flips, x, shap_values, choices, fields):
+    """Does the simplest flip change the editable field with the highest SHAP value more often than chance?
+
+    Chance is the same number of fields drawn from all fields, from the permitted combinations,
+    or from the combinations that can clear the flag.
+    """
+    simplest = flips.sort_values(["n_changed_fields", "distance", "score_after"]).groupby("ID").head(1).set_index("ID")
+    rows = []
+    for account, row in simplest.iterrows():
+        top = 1 << int(shap_values.loc[account, list(fields)].to_numpy().argmax())
+        own = sum(int(row[f] != x.at[account, f]) << i for i, f in enumerate(fields))
+        size = own.bit_count()
+        every = [sum(1 << i for i in c) for c in itertools.combinations(range(len(fields)), size)]
+        permitted, able = ([p for p in every if p in group or p == own] for group in choices[account])
+        rows.append([bool(own & top), *(np.mean([bool(p & top) for p in g]) for g in (every, permitted, able)), len(permitted) == 1, len(able) == 1])
+    rows = np.array(rows, float)
+    gain, rng = rows[:, 0] - rows[:, 2], np.random.default_rng(42)
+    draws = [gain[rng.integers(0, len(gain), len(gain))].mean() for _ in range(5000)]
+    names = ("observed", "chance_all_fields", "chance_permitted", "chance_able_to_clear")
+    return {**{n: float(v) for n, v in zip(names, rows.mean(axis=0))}, "gain_over_permitted_95": [float(v) for v in np.percentile(draws, [2.5, 97.5])],
+            "one_permitted_combination": int(rows[:, 4].sum()), "one_able_combination": int(rows[:, 5].sum()), "accounts": len(rows)}
 
 
 def keep_six():

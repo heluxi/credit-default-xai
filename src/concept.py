@@ -103,7 +103,13 @@ def comparison_groups():
         return {"accuracy": float(np.mean(accuracy)), "tcav_mean": float(tcav.mean()), "tcav_min": float(tcav.min()),
                 "runs": runs, "runs_at_least_0.99": int((tcav >= 0.99).sum()), "runs_at_most_0.01": int((tcav <= 0.01).sum())}
 
-    return {"persistent_vs_occasional": test("three_or_more", "one_or_two"), "occasional_vs_none": test("one_or_two", "none"),
+    # TCAV gives a direction, not a size, so the scores themselves are compared as well.
+    test_rows = raw.loc[ids["test"]]
+    late_test = test_rows[["PAY_0", "PAY_2", "PAY_3", "PAY_4"]].gt(0).sum(axis=1).to_numpy()
+    score = predictor.predict_proba(test_rows[list(RAW_FEATURES)])[:, 1]
+    by_lateness = {name: {"n": int(m.sum()), "mean_score": float(score[m].mean()), "default_rate": float(test_rows[TARGET].to_numpy()[m].mean())}
+                   for name, m in (("none", late_test == 0), ("one_or_two", np.isin(late_test, (1, 2))), ("three_or_more", late_test >= 3))}
+    return {"by_lateness": by_lateness, "persistent_vs_occasional": test("three_or_more", "one_or_two"), "occasional_vs_none": test("one_or_two", "none"),
             "random": test("all", "all", 1000)}
 
 

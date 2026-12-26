@@ -51,7 +51,7 @@ def arrow(ax, a, b, color=GREY, style="-", bend=0.0):
                                  connectionstyle=f"arc3,rad={bend}", shrinkA=0, shrinkB=0))
 
 
-def workflow():
+def workflow(held):
     # Drawn at print size (15.2 cm wide), so the font sizes below are the sizes on the page.
     fig, ax = plt.subplots(figsize=(6.1, 3.25))
     fig.subplots_adjust(0.05, 0, 1, 1)
@@ -59,7 +59,7 @@ def workflow():
     ax.axis("off")
     top, y = 71, 32
     box(ax, 0, top, 21.5, 28, "1  Monthly data", "Limit, demographics, six months of status, statements and payments", wrap=21)
-    box(ax, 26, top, 21.5, 28, "2  Tabular MLP", "Default probability, cutoff 0.276; the EBM runs beside it as challenger", wrap=21)
+    box(ax, 26, top, 21.5, 28, "2  Tabular MLP", f"Default probability, cutoff {CUTOFF:.3f}; the EBM runs beside it as challenger", wrap=21)
     box(ax, 52, top, 21.5, 28, "3  Record check", "Payment vs settled statement; late code with nothing owed", wrap=21)
     box(ax, 78, top, 22, 28, "4  Explain + check", "KernelSHAP reasons, DiCE edits; defined codes only; do both agree?", wrap=21)
     for x in (21.5, 47.5, 73.5):
@@ -67,7 +67,7 @@ def workflow():
     ax.text(75.75, top + 16.5, "pass", ha="center", fontsize=6.8, color=NAVY)
     ax.plot([62.75, 62.75, 10.75], [top + 28.3, 104, 104], color=RED, lw=1.3)
     arrow(ax, (10.75, 104), (10.75, top + 28.4), RED)
-    ax.text(36.75, 105.2, "fail (16% of flags): back to the ledger, no explanation or notice yet", ha="center", va="bottom", fontsize=7.2, color=RED)
+    ax.text(36.75, 105.2, f"fail ({held:.0%} of flags): back to the ledger, no explanation or notice yet", ha="center", va="bottom", fontsize=7.2, color=RED)
     box(ax, 0, y, 21.5, 28, "Credit risk analyst", "Case dashboard: confirm records, then clear, contact or escalate", "#ffffff", wrap=21)
     box(ax, 26, y, 21.5, 28, "Cardholder", "Notice, what-if on confirmed records, dispute form", "#ffffff", wrap=21)
     arrow(ax, (21.9, y + 14), (25.7, y + 14), NAVY)
@@ -110,11 +110,11 @@ def dashboard(shap_values, raw, cases):
     ax.barh(0, 1, color="#e5e7eb"), ax.barh(0, cases["score"][account], color=RED)
     ax.axvline(CUTOFF, color=NAVY, lw=2)
     ax.set(xlim=(0, 1), yticks=[], xticks=[0, CUTOFF, 1])
-    ax.set_xticklabels(["0", "cutoff 0.276", "1"], fontsize=7)
+    ax.set_xticklabels(["0", f"cutoff {CUTOFF:.3f}", "1"], fontsize=7)
     ax.spines[["left", "bottom"]].set_visible(False)
     fig.text(0.045, 0.822, f"{cases['score'][account]:.1%}", fontsize=17, weight="bold", color=RED, va="center")
     fig.text(0.195, 0.822, f"default probability\nQueue: {cases['position']} of {cases['flags']:,}", fontsize=7.8, va="center")
-    fig.text(0.045, 0.692, f"Margin above cutoff: {cases['score'][account] - CUTOFF:.3f}. About\nhalf of all flags are correct (50.8%).", fontsize=7.4, va="center", color=GREY)
+    fig.text(0.045, 0.692, f"Margin above cutoff: {cases['score'][account] - CUTOFF:.3f}. About\nhalf of all flags are correct ({cases['precision']:.1%}).", fontsize=7.4, va="center", color=GREY)
 
     panel(0.405, 0.665, 0.575, 0.25, "B  Six-month record (record check: passed)")
     ax = fig.add_axes([0.412, 0.675, 0.563, 0.19])
@@ -145,7 +145,7 @@ def dashboard(shap_values, raw, cases):
     for i, v in enumerate(top):
         ax.text(v + (0.004 if v > 0 else -0.004), i, f"{v:+.3f}", va="center", ha="left" if v > 0 else "right", fontsize=7.6)
     ax.set_xticks([]), ax.spines[["left", "bottom"]].set_visible(False)
-    fig.text(0.035, 0.283, "Red raises the score from an average of 22.8%.", fontsize=7.4, color=GREY)
+    fig.text(0.035, 0.283, f"Red raises the score from an average of {cases['average']:.1%}.", fontsize=7.4, color=GREY)
 
     panel(0.51, 0.27, 0.47, 0.375, "D  What would change the flag (DiCE)")
     best = cases["cf"].iloc[0]
@@ -234,7 +234,7 @@ def test_evaluation(evaluation):
     fpr, tpr, _ = roc_curve(mlp.actual_default, mlp.score)
     axes[1].plot(fpr, tpr, color=BLUE, label=f"MLP {evaluation['mlp']['test']['roc_auc']:.3f}")
     axes[1].plot([0, 1], [0, 1], color=GREY, ls="--", lw=0.9)
-    axes[1].plot(matrix[0, 1] / matrix[0].sum(), matrix[1, 1] / matrix[1].sum(), "o", color=RED, ms=5, label="Cutoff 0.276")
+    axes[1].plot(matrix[0, 1] / matrix[0].sum(), matrix[1, 1] / matrix[1].sum(), "o", color=RED, ms=5, label=f"Cutoff {CUTOFF:.3f}")
     axes[1].set(title="(b) ROC", xlabel="False-positive rate", ylabel="Recall"), axes[1].legend(frameon=False, fontsize=7.2)
     precision, recall, _ = precision_recall_curve(mlp.actual_default, mlp.score)
     # The first few thresholds rest on a handful of accounts, so start at 1% recall.
@@ -293,7 +293,7 @@ def waterfalls(values, raw, base, scores, cases):
         low, high = min(edges.min(), CUTOFF), max(edges.max(), CUTOFF)
         ax.set_xlim(low - 0.05 * (high - low), high + 0.14 * (high - low)), ax.tick_params(axis="x", labelsize=7.4)
         ax.set_title(f"{label}: score {scores[account]:.3f}", loc="left")
-    axes[-1].set_xlabel("Default probability.  Dotted: average 0.228.  Solid: cutoff 0.276.  Dashed: account score.", fontsize=7.8)
+    axes[-1].set_xlabel(f"Default probability.  Dotted: average {base:.3f}.  Solid: cutoff {CUTOFF:.3f}.  Dashed: account score.", fontsize=7.8)
     fig.tight_layout()
     save(fig, "fig3_2_local.png")
 
@@ -367,9 +367,11 @@ def main():
                            for f in ("PAY_0", "PAY_2", "PAY_AMT1", "PAY_AMT2")})
     third = [i for i in values.index if i not in set(sample) | {9191, 25779}]
     missed = third[0] if third else 24664
-    workflow()
+    records = json.loads((RESULTS / "check_records.json").read_text(encoding="utf-8"))
+    workflow(records["flags_held"] / records["flags"])
     flags = scores[scores >= CUTOFF]
-    dashboard(values, raw, {"score": scores, "position": int((flags > scores[9191]).sum() + 1), "flags": len(flags), "cf": chosen.loc[chosen.ID.eq(9191)]})
+    dashboard(values, raw, {"score": scores, "position": int((flags > scores[9191]).sum() + 1), "flags": len(flags), "cf": chosen.loc[chosen.ID.eq(9191)],
+                            "precision": evaluation["mlp"]["test"]["precision"], "average": meta["base_value"]})
     exploratory(raw), training(), test_evaluation(evaluation), global_shap(values, raw, sample)
     waterfalls(values, raw, meta["base_value"], scores, [
         (9191, "Account 9191, correct flag (defaulted)"), (25779, "Account 25779, borderline false alarm"),

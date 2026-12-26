@@ -1,9 +1,9 @@
 {
-  "plausibility_limit": 3.1552684545516967,
+  "plausibility_limit": 3.152427434921264,
   "A": {
     "accounts": 37,
     "flips": 1600,
-    "share_plausible": 0.641875,
+    "share_plausible": 0.639375,
     "accounts_with_a_plausible_flip": 32,
     "median_pairwise_distance": 1.1677179487179485,
     "accounts_with_three": 27,
@@ -26,7 +26,7 @@
   "B": {
     "accounts": 71,
     "flips": 2949,
-    "share_plausible": 0.5557816208884367,
+    "share_plausible": 0.5551034248897931,
     "accounts_with_a_plausible_flip": 56,
     "median_pairwise_distance": 1.5317507295173962,
     "accounts_with_three": 60,

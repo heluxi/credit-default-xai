@@ -36,9 +36,9 @@ def main():
     space = Space()
     manifest = pd.read_csv(RESULTS / "split_manifest.csv")
     train = manifest.loc[manifest.split.eq("train") & manifest.actual_default.eq(0), "ID"]
-    test = manifest.loc[manifest.split.eq("test") & manifest.actual_default.eq(0), "ID"]
+    validation = manifest.loc[manifest.split.eq("validation") & manifest.actual_default.eq(0), "ID"]
     neighbours = NearestNeighbors(n_neighbors=5).fit(space.predictor.transform(x.loc[train]))
-    typical = neighbours.kneighbors(space.predictor.transform(x.loc[test]))[0].mean(axis=1)
+    typical = neighbours.kneighbors(space.predictor.transform(x.loc[validation]))[0].mean(axis=1)
     limit = float(np.percentile(typical, 95))
     out, display, simplest = {"plausibility_limit": limit}, [], {}
     for scenario, fields in SCENARIOS.items():

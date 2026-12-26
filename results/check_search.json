@@ -7,7 +7,21 @@
     ],
     "dice_only": [],
     "either": 38,
-    "best_score_without_flip_min": 0.2821851968765259
+    "best_score_without_flip_min": 0.2821851968765259,
+    "grid_statement_fixed": 35,
+    "agreement": {
+      "observed": 0.7297297297297297,
+      "chance_all_fields": 0.4324324324324322,
+      "chance_permitted": 0.6081081081081084,
+      "chance_able_to_clear": 0.7657657657657657,
+      "gain_over_permitted_95": [
+        -0.004617117117117068,
+        0.24774774774774774
+      ],
+      "one_permitted_combination": 11,
+      "one_able_combination": 32,
+      "accounts": 37
+    }
   },
   "B": {
     "dice": 71,
@@ -17,6 +31,19 @@
     ],
     "dice_only": [],
     "either": 72,
-    "best_score_without_flip_min": 0.2883812189102173
+    "best_score_without_flip_min": 0.2883812189102173,
+    "agreement": {
+      "observed": 0.8028169014084507,
+      "chance_all_fields": 0.4788732394366197,
+      "chance_permitted": 0.6737089201877936,
+      "chance_able_to_clear": 0.8016431924882628,
+      "gain_over_permitted_95": [
+        0.05164319248826292,
+        0.20657276995305163
+      ],
+      "one_permitted_combination": 24,
+      "one_able_combination": 43,
+      "accounts": 71
+    }
   }
 }
